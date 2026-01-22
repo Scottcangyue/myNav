@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>MY HOMEPAGE</title>
+    <style>
+        :root {
+            --bg-color: #F2F2F7;
+            --text-main: #1C1C1E;
+            --accent-color: #007AFF; 
+            --glass-bg: rgba(255, 255, 255, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            margin: 0;
+            overflow: hidden;
+            font-family: -apple-system, "SF Pro SC", "PingFang SC", sans-serif;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        /* --- 右侧圆形玻璃按钮 --- */
+        .side-toolbar {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .glass-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            outline: none;
+            padding: 0;
+        }
+
+        .glass-btn:hover { background: rgba(255, 255, 255, 0.7); transform: scale(1.1) translateX(-5px); }
+        .glass-btn::after {
+            content: attr(data-title);
+            position: absolute; right: 70px; top: 50%; transform: translateY(-50%) translateX(10px);
+            background: rgba(28, 28, 30, 0.85); color: white; padding: 6px 12px;
+            border-radius: 8px; font-size: 13px; white-space: nowrap; opacity: 0;
+            pointer-events: none; transition: all 0.3s ease;
+        }
+        .glass-btn:hover::after { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+        /* --- 桌面图标 --- */
+        #desktop { width: 100vw; height: 100vh; position: relative; }
+
+        .icon-item {
+            position: absolute; width: 100px; display: flex; flex-direction: column;
+            align-items: center; cursor: pointer; user-select: none; padding: 10px;
+            border-radius: 20px; transition: left 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28), 
+            top 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28), transform 0.2s ease;
+        }
+
+        @keyframes highlight-pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.4); }
+            50% { transform: scale(1.1); box-shadow: 0 0 20px 10px rgba(0, 122, 255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 122, 255, 0); }
+        }
+        .highlight-warn { animation: highlight-pulse 0.6s ease-in-out 3; z-index: 5000 !important; }
+
+        .icon-box {
+            width: 72px; height: 72px;
+            background: #ffffff;
+            border-radius: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06); 
+            display: flex;
+            align-items: center; justify-content: center; overflow: hidden;
+            margin-bottom: 8px; font-size: 28px; font-weight: 500; color: #8E8E93;
+            pointer-events: none; position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .icon-box img { 
+            width: 32px; height: 32px;
+            object-fit: contain; 
+            position: absolute; z-index: 3;
+            opacity: 0; 
+            transition: opacity 0.2s ease;
+            image-rendering: -webkit-optimize-contrast;
+        }
+        
+        .letter-icon { 
+            z-index: 1; 
+            transition: opacity 0.2s ease;
+        }
+
+        /* --- 调大了文字尺寸和粗度 --- */
+        .icon-name { 
+            font-size: 14px; /* 从12px增加到14px */
+            font-weight: 600; /* 加粗 */
+            color: var(--text-main); 
+            text-align: center; 
+            pointer-events: none; 
+            opacity: 0.9;
+            text-shadow: 0 1px 2px rgba(255,255,255,0.5); /* 增加一点微弱投影提高可读性 */
+        }
+
+        .del-btn {
+            position: absolute; top: 5px; right: 5px; width: 22px; height: 22px;
+            background: rgba(255, 59, 48, 0.9); color: white; border-radius: 50%; display: none;
+            align-items: center; justify-content: center; font-size: 14px;
+            font-weight: bold; z-index: 2000; cursor: pointer;
+        }
+        .icon-item:hover .del-btn { display: flex; }
+        #fileInput { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="side-toolbar">
+        <button class="glass-btn" data-title="Add Link" onclick="addLink()">
+            <span style="font-size: 28px; color: var(--accent-color);">+</span>
+        </button>
+        <button class="glass-btn" data-title="Export Data" onclick="exportData()">
+            <span style="font-size: 22px;">💾</span>
+        </button>
+        <button class="glass-btn" data-title="Import Data" onclick="document.getElementById('fileInput').click()">
+            <span style="font-size: 22px;">📂</span>
+        </button>
+    </div>
+
+    <input type="file" id="fileInput" accept=".json" onchange="importData(event)">
+    <div id="desktop"></div>
+
+<script>
+    const STORAGE_KEY = 'MinimalDesktop_v7.5';
+    const GRID_X = 120, GRID_Y = 140, OFF_X = 30, OFF_Y = 30;
+
+    let links = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
+        { name: 'Baidu', url: 'https://baidu.com', x: 0, y: 0 },
+        { name: 'GitHub', url: 'https://github.com', x: 1, y: 0 },
+        { name: 'Bilibili', url: 'https://bilibili.com', x: 2, y: 0 }
+    ];
+
+    function onImgLoad(imgElement) {
+        imgElement.style.opacity = '1';
+        const letter = imgElement.nextElementSibling;
+        if (letter) letter.style.opacity = '0';
+    }
+
+    function render() {
+        const desktop = document.getElementById('desktop');
+        desktop.innerHTML = '';
+        links.forEach((link, index) => {
+            const div = document.createElement('div');
+            div.className = 'icon-item';
+            div.id = 'icon-' + index;
+            div.style.left = (link.x * GRID_X + OFF_X) + 'px';
+            div.style.top = (link.y * GRID_Y + OFF_Y) + 'px';
+            
+            let domain = "";
+            try {
+                domain = new URL(link.url.startsWith('http') ? link.url : 'http://' + link.url).hostname;
+            } catch(e) { domain = "link"; }
+            
+            div.innerHTML = `
+                <div class="del-btn">×</div>
+                <div class="icon-box">
+                    <img src="https://www.google.com/s2/favicons?sz=128&domain=${domain}" 
+                         onload="onImgLoad(this)" 
+                         onerror="this.style.display='none';">
+                    <span class="letter-icon">${link.name.charAt(0).toUpperCase()}</span>
+                </div>
+                <div class="icon-name">${link.name}</div>
+            `;
+            
+            div.onmousedown = (e) => handleDrag(e, index, div);
+            div.querySelector('.del-btn').onclick = (e) => {
+                e.stopPropagation();
+                deleteLink(index);
+            };
+            desktop.appendChild(div);
+        });
+    }
+
+    function handleDrag(e, index, el) {
+        if (e.target.classList.contains('del-btn')) return;
+        let startX = e.clientX, startY = e.clientY;
+        let isDragging = false;
+        const rect = el.getBoundingClientRect();
+        const shiftX = e.clientX - rect.left;
+        const shiftY = e.clientY - rect.top;
+
+        function onMouseMove(ev) {
+            if (Math.abs(ev.clientX - startX) > 5 || Math.abs(ev.clientY - startY) > 5) {
+                isDragging = true;
+                el.style.transition = 'none';
+                el.style.left = (ev.pageX - shiftX) + 'px';
+                el.style.top = (ev.pageY - shiftY) + 'px';
+                el.style.zIndex = "1000";
+            }
+        }
+
+        document.addEventListener('mousemove', onMouseMove);
+        document.onmouseup = () => {
+            document.removeEventListener('mousemove', onMouseMove);
+            document.onmouseup = null;
+
+            if (!isDragging) {
+                let finalUrl = links[index].url;
+                if (!finalUrl.startsWith('http')) finalUrl = 'https://' + finalUrl;
+                window.open(finalUrl, '_blank');
+            } else {
+                let gx = Math.round((parseInt(el.style.left) - OFF_X) / GRID_X);
+                let gy = Math.round((parseInt(el.style.top) - OFF_Y) / GRID_Y);
+                const limitX = Math.floor((window.innerWidth - 180 - OFF_X) / GRID_X);
+                if (gx >= limitX) gx = limitX - 1;
+                gx = Math.max(0, gx); gy = Math.max(0, gy);
+
+                const isOccupied = (tx, ty) => links.some((l, i) => i !== index && l.x === tx && l.y === ty);
+                if (isOccupied(gx, gy)) {
+                    let found = false;
+                    for (let r = gy; r < gy + 10 && !found; r++) {
+                        for (let c = (r === gy ? gx : 0); c < limitX && !found; c++) {
+                            if (!isOccupied(c, r)) { gx = c; gy = r; found = true; }
+                        }
+                    }
+                }
+                links[index].x = gx; links[index].y = gy;
+                save();
+                el.style.transition = 'left 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28), top 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28)';
+                el.style.left = (gx * GRID_X + OFF_X) + 'px'; el.style.top = (gy * GRID_Y + OFF_Y) + 'px';
+                el.style.zIndex = "1";
+            }
+        };
+    }
+
+    function addLink() {
+        const name = prompt('Name:');
+        if (!name) return;
+        let url = prompt('URL:');
+        if (!url) return;
+        
+        let checkUrl = url.replace(/^(https?:\/\/)/, '').replace(/\/$/, '');
+        const existingIndex = links.findIndex(l => {
+            let lUrl = l.url.replace(/^(https?:\/\/)/, '').replace(/\/$/, '');
+            return lUrl === checkUrl;
+        });
+
+        if (existingIndex !== -1) {
+            const existingEl = document.getElementById('icon-' + existingIndex);
+            if (existingEl) {
+                existingEl.classList.add('highlight-warn');
+                setTimeout(() => { existingEl.classList.remove('highlight-warn'); }, 2000);
+            }
+            return;
+        }
+
+        if (!url.startsWith('http')) url = 'https://' + url;
+        let targetX = 0, targetY = 0;
+        const limitX = Math.floor((window.innerWidth - 180 - OFF_X) / GRID_X);
+        while (links.some(l => l.x === targetX && l.y === targetY)) {
+            targetX++;
+            if (targetX >= limitX) { targetX = 0; targetY++; }
+        }
+        links.push({ name, url, x: targetX, y: targetY });
+        save();
+        render();
+    }
+
+    function deleteLink(index) {
+        // --- 这里改成了英文确认语 ---
+        if(confirm('Are you sure you want to delete this icon?')){ 
+            links.splice(index, 1); 
+            save(); 
+            render(); 
+        }
+    }
+
+    function exportData() {
+        const blob = new Blob([JSON.stringify(links, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `desktop_backup.json`;
+        a.click();
+    }
+
+    function importData(event) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try { links = JSON.parse(e.target.result); save(); render(); } catch { alert('Failed to import.'); }
+        };
+        reader.readAsText(event.target.files[0]);
+    }
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(links)); }
+    render();
+</script>
+</body>
+</html>
